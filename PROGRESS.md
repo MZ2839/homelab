@@ -1,0 +1,60 @@
+# Progress
+
+Tick an item only after its test has been run and the output seen.
+
+## Decisions
+- Plan approved 2026-12-23. Mode: FAST.
+- Repo stays local for now. Nothing is pushed without asking.
+- Password manager: Apple Passwords.
+- Tailscale: free Personal plan, account created in stage 3. Remote test from an iPhone on mobile data.
+- AWS: Free plan, account opened at stage 6 and not earlier (it closes after 6 months or when credits run out). Check whether sign-up needs a card. Region and US$5 alert still to be confirmed.
+- Alerts: private Discord channel (default, confirm in stage 7).
+- Backups: daily at 20:00, kept 14 days (default, confirm in stage 6).
+
+## Stage 0: Setup
+- [x] Read-only checks on the Mac
+- [x] CLAUDE.md, PROGRESS.md and .gitignore written
+- [x] Apple Command Line Tools installed, `git` works
+- [x] Git repo created in this folder
+- [x] UTM 5.0.9-2 downloaded to ~/Downloads/homelab-installers, checksum verified
+- [x] Ubuntu 26.04.1 ISO downloaded to the same folder, checksum verified
+
+## Stage 1: Ubuntu VM and SSH
+- [x] UTM 5.0.9 installed, Gatekeeper check passed
+- [x] VM created (3 GB RAM, 2 cores, 30 GB disk, no LVM) and Ubuntu installed
+- [x] OpenSSH running (answers on 192.168.64.2)
+- [x] `homelab` SSH alias on the Mac (~/.ssh/config, 192.168.64.2), login tested
+- [x] DONE WHEN: `ssh homelab` works, and still works after a VM reboot (2026-12-24: logged in before the reboot, and again after it with uptime 1 min)
+- [x] Secret scan clean, first commit approved (local only; placeholder email, change it before publishing)
+- [x] Resume bullet: "Built a virtualised home lab running Ubuntu Server 26.04 LTS (ARM64) on Apple Silicon with UTM, with SSH access verified after a reboot."
+
+## Stage 2: SSH keys and firewall
+- [ ] ed25519 key created with a passphrase, key login works
+- [ ] Temporary passwordless sudo on, moved here from stage 1 because it is only useful once Claude can log in with the key (REMOVE AT END OF PROJECT)
+- [ ] Time zone set to Australia/Sydney, 59 pending updates installed
+- [ ] DONE WHEN: key login works, password login is refused, root login is off
+
+## Stage 3: Tailscale
+- [ ] DONE WHEN: SSH over Tailscale works from another network, with no router ports opened
+
+## Stage 4: Docker and Compose
+- [ ] DONE WHEN: a test container runs, and Docker starts after a reboot
+
+## Stage 5: Gitea, then n8n
+- [ ] Gitea finished and tested before n8n starts
+- [ ] n8n encryption key saved in the password manager
+- [ ] DONE WHEN: repo pushed to Gitea, n8n workflow run, both keep data after a reboot
+
+## Stage 6: Backups to AWS S3
+- [ ] Costs explained, MFA on root, budget alert set
+- [ ] DONE WHEN: timer has run, restored data matches, restore time recorded
+
+## Stage 7: Prometheus and Grafana
+- [ ] DONE WHEN: a stopped service triggers an alert, and it clears after the fix
+
+## Stage 8: Ansible rebuild
+- [ ] DONE WHEN: all earlier tests pass on a new VM, a second run reports no changes, rebuild time recorded
+
+## Close-out
+- [ ] Passwordless sudo removed and proven gone
+- [ ] README.md and docs/ finished

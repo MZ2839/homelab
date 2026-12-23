@@ -1,0 +1,24 @@
+# Secrets: never commit. Only .env.example files with fake values are allowed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_ed25519*
+.vault_pass*
+secrets/
+credentials
+
+# VM images, installers and backups
+*.iso
+*.dmg
+*.qcow2
+*.utm/
+backups/
+
+# Local clutter
+.DS_Store
+*.log
+*.retry
+.venv/
+__pycache__/
