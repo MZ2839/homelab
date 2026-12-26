@@ -1,0 +1,57 @@
+# Virtualised home lab
+
+A small Linux server that I'm building in stages to learn cloud engineering: secure access, containers, backups, monitoring and automation. It runs as a virtual machine on my Mac. It's a learning project, not a production or 24/7 server.
+
+## Setup
+
+| Part | Choice |
+|---|---|
+| Host | Apple Silicon Mac (M1, 8 GB RAM) |
+| Virtualisation | UTM, using Apple's ARM64 virtualisation rather than emulation |
+| Server | Ubuntu Server 26.04 LTS (ARM64), 2 cores, 3 GB RAM, 30 GB disk |
+
+## Progress
+
+| Stage | Status |
+|---|---|
+| 1. Ubuntu VM and SSH | Done |
+| 2. SSH keys and firewall | Done |
+| 3. Remote access with Tailscale | Next |
+| 4. Docker and Compose | Planned |
+| 5. Gitea and n8n | Planned |
+| 6. Backups to AWS S3 | Planned |
+| 7. Monitoring with Prometheus and Grafana | Planned |
+| 8. Full rebuild with Ansible | Planned |
+
+[PROGRESS.md](PROGRESS.md) lists each step. A step is only ticked after its test has been run.
+
+## Security so far
+
+- SSH accepts keys only. Password and root login are off.
+- The firewall blocks all incoming connections except SSH.
+- Secrets are never committed.
+
+**How it was tested:** logging in without the key and logging in as root were both refused, before and after a restart. A test service on port 8099 could be reached from the Mac before the firewall was on, and not after.
+
+## Apply the same settings
+
+Run these on the server, from a copy of this repo. Set up key login first, and keep a second way in (such as the VM's console), because a mistake here can lock you out.
+
+```bash
+# SSH: keys only, no root login
+sudo install -m 644 config/ssh/00-homelab.conf /etc/ssh/sshd_config.d/
+sudo sshd -t && sudo systemctl reload ssh
+
+# Firewall: allow SSH before turning it on
+sudo ufw default deny incoming
+sudo ufw allow 22/tcp comment SSH
+sudo ufw enable
+
+# Clock: correct large gaps after the host has been asleep
+sudo install -m 644 config/chrony/homelab-makestep.conf /etc/chrony/conf.d/
+sudo systemctl restart chrony
+```
+
+## Problems solved
+
+[docs/troubleshooting.md](docs/troubleshooting.md) records what broke, how I found the cause and how it was fixed. One example is the server's clock falling two days behind because it stops while the Mac sleeps.

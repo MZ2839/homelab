@@ -4,7 +4,7 @@ Tick an item only after its test has been run and the output seen.
 
 ## Decisions
 - Plan approved 2026-12-23. Mode: FAST.
-- Repo stays local for now. Nothing is pushed without asking.
+- Repo to be published on GitHub (decided 2026-12-26). One commit per finished piece of work. Nothing is pushed without asking.
 - Password manager: Apple Passwords.
 - Tailscale: free Personal plan, account created in stage 3. Remote test from an iPhone on mobile data.
 - AWS: Free plan, account opened at stage 6 and not earlier (it closes after 6 months or when credits run out). Check whether sign-up needs a card. Region and US$5 alert still to be confirmed.
