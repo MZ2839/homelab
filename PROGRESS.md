@@ -29,10 +29,17 @@ Tick an item only after its test has been run and the output seen.
 - [x] Resume bullet: "Built a virtualised home lab running Ubuntu Server 26.04 LTS (ARM64) on Apple Silicon with UTM, with SSH access verified after a reboot."
 
 ## Stage 2: SSH keys and firewall
-- [ ] ed25519 key created with a passphrase, key login works
-- [ ] Temporary passwordless sudo on, moved here from stage 1 because it is only useful once Claude can log in with the key (REMOVE AT END OF PROJECT)
-- [ ] Time zone set to Australia/Sydney, 59 pending updates installed
-- [ ] DONE WHEN: key login works, password login is refused, root login is off
+- [x] `homelab` alias set to use a dedicated key, ~/.ssh/id_ed25519_homelab (checked with `ssh -G`; old config saved as ~/.ssh/config.bak-stage2)
+- [x] ed25519 key created with a passphrase, key login works (2026-12-26, tested with passwords disabled on the client)
+- [x] Temporary passwordless sudo on (/etc/sudoers.d/90-homelab-build), moved here from stage 1 because it is only useful once Claude can log in with the key (REMOVE AT END OF PROJECT)
+- [x] Time zone set to Australia/Sydney
+- [x] VM clock was two days behind after the Mac slept, fixed (docs/troubleshooting.md no. 2)
+- [x] 59 pending updates installed (2026-12-26, 0 left, VM restarted, no failed services, key login still works)
+- [x] Firewall (ufw) on, allowing SSH only (test port 8099 was reachable from the Mac before, blocked after)
+- [x] DONE WHEN: key login works, password login is refused, root login is off (2026-12-26, tested before and after a VM restart; settings in /etc/ssh/sshd_config.d/00-homelab.conf)
+- [ ] Check the VM clock corrects itself after the Mac next sleeps
+- [x] Secret scan clean, commit approved (local only)
+- [x] Resume bullet: "Hardened SSH on a virtualised Ubuntu Server home lab with passphrase-protected ed25519 keys, password and root login disabled, and a default-deny firewall, verified with refused-login and blocked-port tests."
 
 ## Stage 3: Tailscale
 - [ ] DONE WHEN: SSH over Tailscale works from another network, with no router ports opened
