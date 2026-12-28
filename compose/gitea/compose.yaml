@@ -1,0 +1,40 @@
+# Private Git server. Data and settings live next to this file in ./data and ./config.
+# Before the first start, create the secret key (see README.md).
+name: gitea
+
+services:
+  server:
+    image: docker.gitea.com/gitea:28.5.0-rootless
+    restart: unless-stopped
+    environment:
+      TZ: Australia/Sydney
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__DOMAIN: localhost
+      GITEA__server__ROOT_URL: http://localhost:3000/
+      GITEA__server__SSH_DOMAIN: localhost
+      GITEA__server__SSH_PORT: "2222"
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__security__SECRET_KEY__FILE: /run/secrets/gitea_secret_key
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__service__REQUIRE_SIGNIN_VIEW: "true"
+      # Pushing to a repo that doesn't exist yet creates it, as a private repo.
+      GITEA__repository__ENABLE_PUSH_CREATE_USER: "true"
+    secrets:
+      - gitea_secret_key
+    volumes:
+      - ./data:/var/lib/gitea
+      - ./config:/etc/gitea
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:2222:2222"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+secrets:
+  gitea_secret_key:
+    file: ./secrets/secret_key
