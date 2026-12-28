@@ -60,9 +60,15 @@ Tick an item only after its test has been run and the output seen.
 - [x] Resume bullet: "Deployed Docker and Compose on an ARM64 Ubuntu home lab with log limits, health checks and localhost-only ports, and verified containers restart after a reboot."
 
 ## Stage 5: Gitea, then n8n
-- [ ] Gitea finished and tested before n8n starts
-- [ ] n8n encryption key saved in the password manager
-- [ ] DONE WHEN: repo pushed to Gitea, n8n workflow run, both keep data after a reboot
+- [x] Gitea 28.5.0 running, sign-ups off, reachable only through an SSH tunnel (`ssh -N homelab-apps`)
+- [x] This repo pushed to Gitea as a private repo, fresh copy matched the Mac exactly
+- [x] Gitea finished and tested before n8n starts (2026-12-28, account, key and repo survived a VM restart)
+- [x] n8n 3.7.6 running, reachable only through the same tunnel, without the optional AI assistant (it needs a privileged container and 4 GB of memory)
+- [x] n8n encryption key saved in the password manager (confirmed by the owner)
+- [x] DONE WHEN: repo pushed to Gitea, n8n workflow run, both keep data after a reboot (2026-12-28, data identical before and after)
+- [x] n8n tested again after a port fault was set up on purpose and put right (2026-12-28, page loads from the Mac, data unchanged)
+- [ ] Break-and-fix exercise done by the owner (put off by the owner on 2026-12-28, doesn't hold up stage 6; steps are in the private interview notes)
+- [x] Resume bullet: "Self-hosted Gitea and n8n with Docker Compose on a virtualised ARM64 home lab, reachable only through an SSH tunnel, and verified that data was unchanged after a reboot."
 
 ## Stage 6: Backups to AWS S3
 - [ ] Costs explained, MFA on root, budget alert set
@@ -76,4 +82,5 @@ Tick an item only after its test has been run and the output seen.
 
 ## Close-out
 - [ ] Passwordless sudo removed and proven gone
+- [ ] labadmin removed from the `lxd` group (Ubuntu adds it by default, and it can be used to become root)
 - [ ] README.md and docs/ finished

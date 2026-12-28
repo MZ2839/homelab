@@ -35,3 +35,26 @@
 - **Fix:** used a different SSH app (a-Shell mini) with its own key. The login worked over mobile data.
 - **Not solved:** why Shortcuts could not connect. Also not tested: whether Tailscale would have recovered by itself after the long sleep.
 - **Lesson:** check whether the traffic reaches the server before changing keys or settings.
+
+## 5. First push to Gitea failed (stage 5)
+
+- **Symptom:** `error: Unable to access repository path` on the first `git push`, although Gitea accepted the SSH key.
+- **What we found:** the repo didn't exist yet, and Gitea was set to create it on the first push. It did create an empty repo with the right permissions, but that first push still failed.
+- **Fix:** pushed again. The second push worked, and a fresh copy matched the original commit for commit.
+- **Not solved:** why the first push failed. It only happened once, so creating the repo in the web page first may avoid it.
+
+## 6. VM took over four minutes to restart (stage 5)
+
+- **Symptom:** restarts normally took about 36 seconds. This one took over four minutes, and SSH kept timing out.
+- **Cause:** the Mac was overloaded, so the VM got very little processor time. macOS showed a memory warning, 3.6 GB of swap in use and a load of about 16 while Spotlight was indexing files.
+- **How we confirmed it:** the VM's log showed services timing out during shutdown, but no crash. Inside the VM, no swap was in use and about 2 GB of memory was free, so the VM itself wasn't short of memory.
+- **Fix:** waited for it to finish starting. Both apps' data was identical to before the restart.
+- **Lesson:** when a VM is slow, check the host as well as the VM. With 8 GB of memory, it helps to close other apps on the Mac first.
+
+## 7. n8n was "healthy" but its page gave a 404 (stage 5)
+
+- **Symptom:** just after the n8n container was recreated, Docker showed it as healthy, but opening the page from the Mac first timed out and then gave a 404.
+- **Likely cause:** n8n answers its health check before its web page is ready. The Mac was also busy (3.4 GB of swap in use), which slowed the start.
+- **How we checked:** the same request gave a 200 a little later with no changes made, and the container hadn't restarted or run out of memory.
+- **Fix:** none needed, only waiting.
+- **Lesson:** "healthy" only means the health check passed. Test the real page too.

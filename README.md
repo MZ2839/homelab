@@ -18,8 +18,8 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 | 2. SSH keys and firewall | Done |
 | 3. Remote access with Tailscale | Done |
 | 4. Docker and Compose | Done |
-| 5. Gitea and n8n | Next |
-| 6. Backups to AWS S3 | Planned |
+| 5. Gitea and n8n | Done |
+| 6. Backups to AWS S3 | Next |
 | 7. Monitoring with Prometheus and Grafana | Planned |
 | 8. Full rebuild with Ansible | Planned |
 
@@ -49,6 +49,37 @@ Docker and Compose are installed from Docker's official package source. [compose
 - **Docker needs `sudo`.** Being in the `docker` group is as good as being root, so my user isn't in it.
 
 **How it was tested:** the test page loaded inside the server, but not from the Mac or on the server's Tailscale address. After a restart, Docker and the container started by themselves.
+
+## Apps
+
+| App | What it does | Setup |
+|---|---|---|
+| Gitea 28.5.0 | Private Git server that holds a copy of this repo | [compose/gitea](compose/gitea/compose.yaml) |
+| n8n 3.7.6 | Automation. A small [workflow](compose/n8n/workflows/latest-commit.json) fetches the latest commit from GitHub | [compose/n8n](compose/n8n/compose.yaml) |
+
+Both apps only listen inside the server. I open them in my Mac's browser through an SSH tunnel:
+
+```bash
+ssh -N -L 3000:127.0.0.1:3000 -L 5678:127.0.0.1:5678 homelab
+```
+
+I left out n8n's optional AI assistant, because it needs a privileged container and more memory than this server has.
+
+**How it was tested:** I pushed this repo to Gitea, and a fresh copy matched commit for commit. The n8n workflow ran successfully. After a restart, both apps had exactly the same data as before.
+
+**Before the first start,** each app needs its own secret, which stays on the server:
+
+```bash
+# In the gitea folder
+mkdir -p data config && install -d -m 700 secrets
+(umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/secret_key)
+
+# In the n8n folder
+mkdir -p data
+(umask 077; echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)" > .env)
+```
+
+Then run `sudo docker compose up -d` in each folder. The data folders must belong to user ID 1000.
 
 ## Apply the same settings
 
