@@ -4,7 +4,7 @@ Tick an item only after its test has been run and the output seen.
 
 ## Decisions
 - Plan approved 2026-12-23. Mode: FAST.
-- Repo to be published on GitHub (decided 2026-12-26). One commit per finished piece of work. Nothing is pushed without asking.
+- Repo is public at github.com/MZ2839/homelab (first pushed 2026-12-26). One commit per finished piece of work. Nothing is pushed without asking.
 - Password manager: Apple Passwords.
 - Tailscale: free Personal plan, account created in stage 3. Remote test from an iPhone on mobile data.
 - AWS: Free plan, account opened at stage 6 and not earlier (it closes after 6 months or when credits run out). Check whether sign-up needs a card. Region and US$5 alert still to be confirmed.
@@ -37,12 +37,19 @@ Tick an item only after its test has been run and the output seen.
 - [x] 59 pending updates installed (2026-12-26, 0 left, VM restarted, no failed services, key login still works)
 - [x] Firewall (ufw) on, allowing SSH only (test port 8099 was reachable from the Mac before, blocked after)
 - [x] DONE WHEN: key login works, password login is refused, root login is off (2026-12-26, tested before and after a VM restart; settings in /etc/ssh/sshd_config.d/00-homelab.conf)
-- [ ] Check the VM clock corrects itself after the Mac next sleeps
+- [x] VM clock corrects itself after the Mac sleeps (2026-12-26, gaps of 883 and 591 seconds fixed automatically)
 - [x] Secret scan clean, commit approved (local only)
 - [x] Resume bullet: "Hardened SSH on a virtualised Ubuntu Server home lab with passphrase-protected ed25519 keys, password and root login disabled, and a default-deny firewall, verified with refused-login and blocked-port tests."
 
 ## Stage 3: Tailscale
-- [ ] DONE WHEN: SSH over Tailscale works from another network, with no router ports opened
+- [x] Tailscale 1.106.6 installed in the VM from the official apt repository, service starts at boot
+- [x] VM signed in to the owner's Tailscale account (2026-12-26)
+- [x] Tailscale app on the iPhone, signed in to the same account, online
+- [x] iPhone has its own SSH key on the server, limited to the iPhone's Tailscale address (made in a-Shell mini; Apple's Shortcuts app never managed to connect, cause not found)
+- [x] Key expiry turned off for the server only, so it isn't signed out after 180 days (checked: never expires)
+- [x] DONE WHEN: SSH over Tailscale works from another network, with no router ports opened (2026-12-28, iPhone on mobile data with Wi-Fi off, login seen in the server's log)
+- [x] Tailscale reconnects by itself after a VM restart (2026-12-28)
+- [x] Resume bullet: "Set up private remote access to a virtualised Ubuntu home lab with Tailscale, and verified SSH from a phone on mobile data with no router ports opened."
 
 ## Stage 4: Docker and Compose
 - [ ] DONE WHEN: a test container runs, and Docker starts after a reboot

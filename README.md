@@ -16,8 +16,8 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 |---|---|
 | 1. Ubuntu VM and SSH | Done |
 | 2. SSH keys and firewall | Done |
-| 3. Remote access with Tailscale | Next |
-| 4. Docker and Compose | Planned |
+| 3. Remote access with Tailscale | Done |
+| 4. Docker and Compose | Next |
 | 5. Gitea and n8n | Planned |
 | 6. Backups to AWS S3 | Planned |
 | 7. Monitoring with Prometheus and Grafana | Planned |
@@ -28,10 +28,16 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 ## Security so far
 
 - SSH accepts keys only. Password and root login are off.
-- The firewall blocks all incoming connections except SSH.
+- The firewall blocks all incoming connections except SSH. Devices on my private Tailscale network are the exception: Tailscale puts its own allow rule ahead of the firewall, so they can reach any port.
 - Secrets are never committed.
 
 **How it was tested:** logging in without the key and logging in as root were both refused, before and after a restart. A test service on port 8099 could be reached from the Mac before the firewall was on, and not after.
+
+## Remote access
+
+I can reach the server from outside my home through Tailscale, a private encrypted network between my own devices. No ports are opened on my router.
+
+**How it was tested:** I logged in over SSH from my iPhone on mobile data with Wi-Fi off, and the login appeared in the server's log. Tailscale also reconnected by itself after a restart. The phone has its own SSH key, which only works from the phone's Tailscale address. The server is only reachable while my Mac is awake.
 
 ## Apply the same settings
 
@@ -50,6 +56,15 @@ sudo ufw enable
 # Clock: correct large gaps after the host has been asleep
 sudo install -m 644 config/chrony/homelab-makestep.conf /etc/chrony/conf.d/
 sudo systemctl restart chrony
+```
+
+To add Tailscale on Ubuntu 26.04 from its official package source:
+
+```bash
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.tailscale-keyring.list | sudo tee /etc/apt/sources.list.d/tailscale.list
+sudo apt update && sudo apt install tailscale
+sudo tailscale up
 ```
 
 ## Problems solved
