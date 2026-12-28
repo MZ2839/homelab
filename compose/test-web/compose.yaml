@@ -1,0 +1,16 @@
+# Small web server that proves Docker works and starts again after a reboot.
+# Published on 127.0.0.1 only, because Docker can open ports past the ufw firewall.
+name: test-web
+
+services:
+  web:
+    image: nginx:1.30.9-alpine-slim
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
