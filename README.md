@@ -17,8 +17,8 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 | 1. Ubuntu VM and SSH | Done |
 | 2. SSH keys and firewall | Done |
 | 3. Remote access with Tailscale | Done |
-| 4. Docker and Compose | Next |
-| 5. Gitea and n8n | Planned |
+| 4. Docker and Compose | Done |
+| 5. Gitea and n8n | Next |
 | 6. Backups to AWS S3 | Planned |
 | 7. Monitoring with Prometheus and Grafana | Planned |
 | 8. Full rebuild with Ansible | Planned |
@@ -38,6 +38,17 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 I can reach the server from outside my home through Tailscale, a private encrypted network between my own devices. No ports are opened on my router.
 
 **How it was tested:** I logged in over SSH from my iPhone on mobile data with Wi-Fi off, and the login appeared in the server's log. Tailscale also reconnected by itself after a restart. The phone has its own SSH key, which only works from the phone's Tailscale address. The server is only reachable while my Mac is awake.
+
+## Containers
+
+Docker and Compose are installed from Docker's official package source. [compose/test-web](compose/test-web/compose.yaml) is a small web server that I used to test the setup.
+
+- **Ports are published on 127.0.0.1 only,** because Docker can open ports past the ufw firewall.
+- **Image versions are fixed,** so a rebuild uses the same version of each image.
+- **Logs are limited** to three 10 MB files per container ([daemon.json](config/docker/daemon.json)), so they can't fill the disk.
+- **Docker needs `sudo`.** Being in the `docker` group is as good as being root, so my user isn't in it.
+
+**How it was tested:** the test page loaded inside the server, but not from the Mac or on the server's Tailscale address. After a restart, Docker and the container started by themselves.
 
 ## Apply the same settings
 

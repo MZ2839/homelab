@@ -52,7 +52,12 @@ Tick an item only after its test has been run and the output seen.
 - [x] Resume bullet: "Set up private remote access to a virtualised Ubuntu home lab with Tailscale, and verified SSH from a phone on mobile data with no router ports opened."
 
 ## Stage 4: Docker and Compose
-- [ ] DONE WHEN: a test container runs, and Docker starts after a reboot
+- [x] Docker 29.10.2 and Compose 5.8.1 installed from Docker's official apt repository, signing key checked
+- [x] Container logs limited to 3 files of 10 MB each (config/docker/daemon.json)
+- [x] Test web container published on 127.0.0.1 only: works inside the VM, not reachable from the Mac or on the VM's Tailscale address
+- [x] DONE WHEN: a test container runs, and Docker starts after a reboot (2026-12-28, the container also started by itself)
+- [x] Decided: Docker is run with sudo, labadmin is not in the docker group
+- [x] Resume bullet: "Deployed Docker and Compose on an ARM64 Ubuntu home lab with log limits, health checks and localhost-only ports, and verified containers restart after a reboot."
 
 ## Stage 5: Gitea, then n8n
 - [ ] Gitea finished and tested before n8n starts
