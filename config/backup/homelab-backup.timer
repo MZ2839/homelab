@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the homelab backup every day at 20:00
+
+[Timer]
+OnCalendar=*-*-* 20:00:00
+# If the server was off at 20:00, run the backup when it next starts.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

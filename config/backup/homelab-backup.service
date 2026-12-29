@@ -1,0 +1,15 @@
+[Unit]
+Description=Back up homelab app data with restic
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup
+EnvironmentFile=/etc/homelab-backup/env
+Environment=RESTIC_CACHE_DIR=/var/cache/homelab-backup
+StateDirectory=homelab-backup
+StateDirectoryMode=0700
+CacheDirectory=homelab-backup
+CacheDirectoryMode=0700
+UMask=0077
