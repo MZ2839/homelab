@@ -19,7 +19,7 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 | 3. Remote access with Tailscale | Done |
 | 4. Docker and Compose | Done |
 | 5. Gitea and n8n | Done |
-| 6. Backups to AWS S3 | Next |
+| 6. Backups to AWS S3 | Working, final checks left |
 | 7. Monitoring with Prometheus and Grafana | Planned |
 | 8. Full rebuild with Ansible | Planned |
 
@@ -80,6 +80,36 @@ mkdir -p data
 ```
 
 Then run `sudo docker compose up -d` in each folder. The data folders must belong to user ID 1000.
+
+## Backups
+
+Every day at 20:00 the server makes an encrypted backup of both apps with [restic](https://restic.net) and sends it to a private AWS S3 bucket in Sydney. Backups are kept for 14 days. The files are in [config/backup](config/backup).
+
+- **The apps stop briefly while their files are copied,** so the databases can't change halfway through. The upload uses the copy, so a slow connection doesn't keep the apps down.
+- **Everything is encrypted before it leaves the server.** The password is also in my password manager, because the backups can't be opened without it.
+- **The server's AWS key only works on this one bucket** ([policy](config/backup/iam-policy.json)). The account's root user has MFA and no access keys.
+- **A missed backup runs later.** If the server was off or asleep at 20:00, it runs once the server is back.
+
+**How it was tested:** I restored a backup from S3 into a separate folder. All 131 files matched their checksums in 20 seconds, and a second copy of Gitea was running from them after 32 seconds, on a server that already had Docker. I also made the backup fail in two ways, and both times the apps started again and the failure was reported.
+
+To set it up, create the bucket and an IAM user with the policy above, then run this on the server:
+
+```bash
+sudo apt install restic
+sudo install -m 755 config/backup/homelab-backup.sh /usr/local/sbin/homelab-backup
+sudo install -m 755 config/backup/homelab-backup-setup.sh /usr/local/sbin/homelab-backup-setup
+sudo install -m 644 config/backup/homelab-backup.service config/backup/homelab-backup.timer /etc/systemd/system/
+sudo homelab-backup-setup BUCKET_NAME   # asks for the AWS key
+sudo sh -c 'set -a; . /etc/homelab-backup/env; restic init'
+sudo systemctl daemon-reload && sudo systemctl enable --now homelab-backup.timer
+```
+
+To restore the newest backup into a separate folder and check it, without touching the live data:
+
+```bash
+sudo sh -c 'set -a; . /etc/homelab-backup/env; restic restore latest --tag homelab --target /var/tmp/restore'
+sudo sh -c 'cd /var/tmp/restore/var/lib/homelab-backup/copy && sha256sum -c --quiet SHA256SUMS && echo OK'
+```
 
 ## Apply the same settings
 

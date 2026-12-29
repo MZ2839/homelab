@@ -16,6 +16,7 @@
 - **How we confirmed it:** the chrony log said `System clock wrong by 143602.494109 seconds`, and `chronyc tracking` showed the clock about 162,000 seconds slow.
 - **Fix:** added `/etc/chrony/conf.d/homelab-makestep.conf` containing `makestep 1 -1`, which allows a jump at any time if the clock is more than 1 second out. Then restarted chrony.
 - **Result:** `synchronized: yes`, and five time servers agreed with the VM to within 0.1 seconds. Later the same day the Mac slept twice, and chrony corrected the gaps by itself (`System clock was stepped by 883.277683 seconds`, then 591 seconds).
+- **Seen again (stage 6):** after a night asleep the clock was 68,142 seconds (about 19 hours) behind. Chrony corrected it by itself about five minutes after the Mac woke. Three daily timers that were due overnight ran at that same moment, so a missed timer catches up once the clock is right.
 - **To undo:** delete that file and run `sudo systemctl restart chrony`.
 - **Also found:** the VM looked a few seconds behind the Mac, but `sntp time.apple.com` showed the Mac was 7.7 seconds fast.
 
@@ -58,3 +59,11 @@
 - **How we checked:** the same request gave a 200 a little later with no changes made, and the container hadn't restarted or run out of memory.
 - **Fix:** none needed, only waiting.
 - **Lesson:** "healthy" only means the health check passed. Test the real page too.
+
+## 8. A database check left an empty file in Gitea's data folder (stage 6)
+
+- **Symptom:** a script comparing the restored databases with the live ones stopped with `no such table: repository`.
+- **Cause:** the script opened the live database as `gitea.db?mode=ro` without telling SQLite that this was a URI. SQLite took the whole text as a file name and created a new, empty database with that name.
+- **How we confirmed it:** the folder held a 0-byte file called `gitea.db?mode=ro`, made at the time of the check. The real `gitea.db` had not changed.
+- **Fix:** deleted the empty file and ran the check again with `uri=True`, which opens the database read-only. The restored and live databases matched.
+- **Lesson:** SQLite creates a file that doesn't exist instead of giving an error, so open live databases read-only.

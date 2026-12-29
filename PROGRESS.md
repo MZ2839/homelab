@@ -7,9 +7,11 @@ Tick an item only after its test has been run and the output seen.
 - Repo is public at github.com/MZ2839/homelab (first pushed 2026-12-26). One commit per finished piece of work. Nothing is pushed without asking.
 - Password manager: Apple Passwords.
 - Tailscale: free Personal plan, account created in stage 3. Remote test from an iPhone on mobile data.
-- AWS: Free plan, account opened at stage 6 and not earlier (it closes after 6 months or when credits run out). Check whether sign-up needs a card. Region and US$5 alert still to be confirmed.
+- AWS (decided 2026-12-28): traditional ("advanced") sign-up on the Free plan, with a card. Region Sydney (ap-southeast-2). US$5 monthly budget alert, which only warns and doesn't stop spending. Estimated cost about US$0.25 a year.
+- DECIDE BY END OF MAY 2027: the AWS Free plan ends 6 months after sign-up, then the account closes and its data is deleted 90 days later. Upgrade to pay-as-you-go, or let it close.
+- Don't turn on AWS Organizations or Control Tower: that moves the account off the Free plan.
 - Alerts: private Discord channel (default, confirm in stage 7).
-- Backups: daily at 20:00, kept 14 days (default, confirm in stage 6).
+- Backups: restic to S3, daily at 20:00, kept 14 days (confirmed 2026-12-28).
 
 ## Stage 0: Setup
 - [x] Read-only checks on the Mac
@@ -71,8 +73,19 @@ Tick an item only after its test has been run and the output seen.
 - [x] Resume bullet: "Self-hosted Gitea and n8n with Docker Compose on a virtualised ARM64 home lab, reachable only through an SSH tunnel, and verified that data was unchanged after a reboot."
 
 ## Stage 6: Backups to AWS S3
-- [ ] Costs explained, MFA on root, budget alert set
-- [ ] DONE WHEN: timer has run, restored data matches, restore time recorded
+- [x] Costs explained and agreed (2026-12-28, prices from AWS's public price list)
+- [x] restic 0.18.1 installed in the VM from Ubuntu's own packages
+- [x] Backup job written (config/backup) and tested with a throwaway repository inside the VM (2026-12-29: 130 restored files matched their checksums, both databases passed their integrity check, restored Git repo was at the same commit as the Mac)
+- [x] Backup failures tested (2026-12-29: a failed copy and a missing repository both gave a failed service, the apps restarted and no copy of the data was left behind)
+- [x] AWS account opened on the Free plan by the owner (2026-12-29, the billing page says "Your free plan account does not get charged")
+- [x] MFA on root (passkey), no root access keys (2026-12-29, seen on the Security credentials page)
+- [ ] US$5 budget alert set (budget `homelab-monthly` seen in the list 2026-12-29, but AWS won't send alerts until the owner verifies the email address; the verification email had not arrived that evening, so resend it the next day)
+- [x] Private S3 bucket in Sydney (2026-12-29: Block all public access is on, and a request without a login got a 403; its name contains the AWS account number, so keep the name out of this repo)
+- [x] IAM user that can only use that bucket (2026-12-29: its key could list the bucket, and AWS refused it the list of all buckets, the bucket's policy and the account's users)
+- [x] restic password made on the server and saved in the password manager (confirmed by the owner)
+- [x] First backup to S3 (2026-12-29, 132 files, 24 seconds, about 640 KB stored), then the 20:00 timer turned on
+- [x] DONE WHEN: timer has run, restored data matches, restore time recorded (2026-12-29: timer tested by setting it a few seconds ahead; 131 files matched their checksums in 20 seconds, and a second Gitea was running from the restored files after 32 seconds)
+- [ ] First run at the real time of 20:00 checked (due 2026-12-30)
 
 ## Stage 7: Prometheus and Grafana
 - [ ] DONE WHEN: a stopped service triggers an alert, and it clears after the fix
