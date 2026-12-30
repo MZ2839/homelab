@@ -17,6 +17,8 @@ services:
       N8N_SECURE_COOKIE: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
+      # Lets Prometheus read /metrics. Only this server can reach the port.
+      N8N_METRICS: "true"
     volumes:
       - ./data:/home/node/.n8n
     ports:

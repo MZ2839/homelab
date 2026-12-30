@@ -19,6 +19,8 @@ services:
       GITEA__service__REQUIRE_SIGNIN_VIEW: "true"
       # Pushing to a repo that doesn't exist yet creates it, as a private repo.
       GITEA__repository__ENABLE_PUSH_CREATE_USER: "true"
+      # Lets Prometheus read /metrics. Only this server can reach the port.
+      GITEA__metrics__ENABLED: "true"
     secrets:
       - gitea_secret_key
     volumes:
