@@ -67,3 +67,16 @@
 - **How we confirmed it:** the folder held a 0-byte file called `gitea.db?mode=ro`, made at the time of the check. The real `gitea.db` had not changed.
 - **Fix:** deleted the empty file and ran the check again with `uri=True`, which opens the database read-only. The restored and live databases matched.
 - **Lesson:** SQLite creates a file that doesn't exist instead of giving an error, so open live databases read-only.
+
+## 9. Grafana checked last night instead of now (stage 7)
+
+- **Symptom:** after a night asleep, Grafana showed "App or server metrics down" as firing, although all four sources were up. Its page then stopped answering, and the server's load went above 14 on 2 cores.
+- **Cause:** the VM's clock stops while the Mac sleeps, then jumps forward (see no. 2). Grafana didn't skip the checks it had missed. It ran them all in order, using last night's times, when there was no data.
+- **How we confirmed it:** the log said `Tick dropped because alert rule evaluation is too slow` with times from the evening before. In the first 3 minutes it got through about 51 minutes of a 19-hour gap, so catching up would have taken over an hour. A real problem in that time would have been missed. After a restart, the log showed `first_tick` at the current time and all five rules went back to normal.
+- **Fix:** a systemd timer with `OnClockChange=true` ([config/grafana-clock](../config/grafana-clock)) restarts Grafana whenever the clock jumps.
+- **Result:** moving the clock back 2 minutes and then forward again restarted Grafana both times.
+- **Also found:** the test sent one false alert, saying Docker, SSH and Tailscale were stopped. Prometheus showed them running at every reading it took. It had no readings from the time asleep, and the alert rules treat "no data" as a problem. The message went out when the test moved the clock back. The real jump forward that afternoon sent nothing.
+- **Fix for the false alert:** missing data now keeps the last state (`noDataState: KeepLast`). Real failures still send alerts: the node exporter and Prometheus were each stopped, and both sent a problem alert and then a fixed one.
+- **Found while testing that:** with Prometheus stopped, the alert said "The backup failed", because every rule reported the error in its own words. Now only the "App or server metrics down" rule reports it.
+- **Still to check:** all of this after a real night asleep.
+- **To undo:** `sudo systemctl disable --now grafana-clock-change.timer`

@@ -20,7 +20,7 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 | 4. Docker and Compose | Done |
 | 5. Gitea and n8n | Done |
 | 6. Backups to AWS S3 | Working, final checks left |
-| 7. Monitoring with Prometheus and Grafana | Planned |
+| 7. Monitoring with Prometheus and Grafana | Working, final checks left |
 | 8. Full rebuild with Ansible | Planned |
 
 [PROGRESS.md](PROGRESS.md) lists each step. A step is only ticked after its test has been run.
@@ -57,10 +57,10 @@ Docker and Compose are installed from Docker's official package source. [compose
 | Gitea 28.5.0 | Private Git server that holds a copy of this repo | [compose/gitea](compose/gitea/compose.yaml) |
 | n8n 3.7.6 | Automation. A small [workflow](compose/n8n/workflows/latest-commit.json) fetches the latest commit from GitHub | [compose/n8n](compose/n8n/compose.yaml) |
 
-Both apps only listen inside the server. I open them in my Mac's browser through an SSH tunnel:
+Both apps only listen inside the server. I open them, and Grafana, in my Mac's browser through an SSH tunnel:
 
 ```bash
-ssh -N -L 3000:127.0.0.1:3000 -L 5678:127.0.0.1:5678 homelab
+ssh -N -L 3000:127.0.0.1:3000 -L 5678:127.0.0.1:5678 -L 3001:127.0.0.1:3001 homelab
 ```
 
 I left out n8n's optional AI assistant, because it needs a privileged container and more memory than this server has.
@@ -109,6 +109,43 @@ To restore the newest backup into a separate folder and check it, without touchi
 ```bash
 sudo sh -c 'set -a; . /etc/homelab-backup/env; restic restore latest --tag homelab --target /var/tmp/restore'
 sudo sh -c 'cd /var/tmp/restore/var/lib/homelab-backup/copy && sha256sum -c --quiet SHA256SUMS && echo OK'
+```
+
+## Monitoring
+
+Prometheus collects numbers from the server, Gitea, n8n and itself every 15 seconds. Grafana shows them on a dashboard and sends alerts. The files are in [compose/monitoring](compose/monitoring).
+
+| Alert | Sent when |
+|---|---|
+| App or server metrics down | An app, the server's metrics or Prometheus hasn't answered for 3 minutes |
+| Server service stopped | Docker, SSH or Tailscale has been stopped for 2 minutes |
+| Backup failed | The last backup ended with an error |
+| Disk almost full | More than 80% used for 5 minutes |
+| Memory almost full | More than 90% used for 5 minutes |
+
+- **The dashboard and alert rules are files in this repo,** so a rebuild gets the same ones without any clicking.
+- **Nothing is open to the network.** Prometheus, Grafana and the node exporter only listen inside the server.
+- **Grafana restarts when the clock jumps.** The server's clock stops while my Mac sleeps, and Grafana would otherwise run every check it missed before looking at the present ([config/grafana-clock](config/grafana-clock)).
+- **It can't report its own outage.** Monitoring runs on the server it watches, so if the whole server or Docker stops, no alert is sent.
+
+**How it was tested:** I stopped Gitea, Tailscale and Prometheus. Each one sent a problem alert to my private Discord channel within 4 minutes, and a fixed alert within 2 minutes of being started again. The backup alert was tested the same way with a stand-in receiver on the server. The disk and memory alerts haven't been triggered yet.
+
+To set it up on the server:
+
+```bash
+sudo install -m 644 config/node-exporter/prometheus-node-exporter /etc/default/prometheus-node-exporter
+sudo apt install --no-install-recommends prometheus-node-exporter   # keep the existing settings file if asked
+
+# In the monitoring folder. Grafana runs as user 472, so it must own the password file.
+install -d -m 700 secrets
+(umask 077; openssl rand -hex 16 | tr -d '\n' > secrets/grafana_admin_password)
+sudo chown 472 secrets/grafana_admin_password && sudo chmod 400 secrets/grafana_admin_password
+./setup-discord.sh   # asks for the Discord webhook address
+sudo docker compose up -d
+
+# From the top folder of this repo: restart Grafana after clock jumps
+sudo install -m 644 config/grafana-clock/grafana-clock-change.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now grafana-clock-change.timer
 ```
 
 ## Apply the same settings

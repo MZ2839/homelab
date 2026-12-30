@@ -10,7 +10,7 @@ Tick an item only after its test has been run and the output seen.
 - AWS (decided 2026-12-28): traditional ("advanced") sign-up on the Free plan, with a card. Region Sydney (ap-southeast-2). US$5 monthly budget alert, which only warns and doesn't stop spending. Estimated cost about US$0.25 a year.
 - DECIDE BY END OF MAY 2027: the AWS Free plan ends 6 months after sign-up, then the account closes and its data is deleted 90 days later. Upgrade to pay-as-you-go, or let it close.
 - Don't turn on AWS Organizations or Control Tower: that moves the account off the Free plan.
-- Alerts: private Discord channel (default, confirm in stage 7).
+- Alerts: private Discord channel (set up by the owner 2026-12-30).
 - Backups: restic to S3, daily at 20:00, kept 14 days (confirmed 2026-12-28).
 
 ## Stage 0: Setup
@@ -86,9 +86,22 @@ Tick an item only after its test has been run and the output seen.
 - [x] First backup to S3 (2026-12-29, 132 files, 24 seconds, about 640 KB stored), then the 20:00 timer turned on
 - [x] DONE WHEN: timer has run, restored data matches, restore time recorded (2026-12-29: timer tested by setting it a few seconds ahead; 131 files matched their checksums in 20 seconds, and a second Gitea was running from the restored files after 32 seconds)
 - [ ] First run at the real time of 20:00 checked (due 2026-12-30)
+- [ ] Interview questions and break-and-fix exercise done by the owner (put off by the owner on 2026-12-29, doesn't hold up stage 7; both are in the private interview notes)
+- [ ] Resume bullet (after the first 20:00 run is checked): "Automated daily encrypted backups from a virtualised Ubuntu home lab to AWS S3 using restic and systemd, with a least-privilege IAM user, and verified a restore of 131 files by checksum in 20 seconds."
 
 ## Stage 7: Prometheus and Grafana
-- [ ] DONE WHEN: a stopped service triggers an alert, and it clears after the fix
+- [x] Node exporter 1.10.2 installed from Ubuntu's packages, Prometheus 3.17.0 running, all 4 sources reporting (2026-12-29: server, Gitea, n8n and Prometheus itself)
+- [x] Grafana 13.4.1 running with a dashboard and 5 alert rules, all set up from files, reachable only through the SSH tunnel (http://localhost:3001)
+- [x] Alerts tested with a stand-in receiver on the server (2026-12-29: stopping Gitea and blocking the backup script each sent a problem alert, and a fixed alert after they were put right)
+- [x] Grafana restarts by itself when the clock jumps (2026-12-30: after a night asleep it was replaying every missed check, which would have taken over an hour; fixed with config/grafana-clock and tested with two 2-minute clock jumps)
+- [x] Alert rules changed so that missing data keeps the last state, because a gap had caused a false alert (2026-12-30: stopping the node exporter and stopping Prometheus still sent alerts, docs/troubleshooting.md no. 9)
+- [ ] Grafana and alerts checked after a real night asleep
+- [ ] Grafana password saved in the password manager by the owner
+- [x] Discord webhook made by the owner and saved on the server (2026-12-30, file readable by labadmin only)
+- [x] DONE WHEN: a stopped service triggers an alert, and it clears after the fix (2026-12-30, seen in Discord: Gitea and Tailscale stopped at 17:49, both alerts sent by 17:52, both cleared a minute after restarting; Prometheus tested the same way)
+- [ ] Disk and memory alerts not triggered in a test (their numbers are read correctly)
+- [ ] Interview questions and break-and-fix exercise done by the owner (both are in the private interview notes, don't hold up stage 8)
+- [x] Resume bullet: "Set up Prometheus and Grafana monitoring on a virtualised Ubuntu home lab with alerts to Discord, and verified that stopped services were reported within 4 minutes and cleared after recovery."
 
 ## Stage 8: Ansible rebuild
 - [ ] DONE WHEN: all earlier tests pass on a new VM, a second run reports no changes, rebuild time recorded
