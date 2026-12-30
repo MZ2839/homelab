@@ -1,0 +1,19 @@
+# Where alerts go. The address is a secret, so it comes from .env.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: discord
+    receivers:
+      - uid: discord
+        type: discord
+        settings:
+          url: ${DISCORD_WEBHOOK_URL}
+          title: '{{ if eq .Status "firing" }}🔴 Home lab problem{{ else }}🟢 Home lab fixed{{ end }}'
+          message: '{{ range .Alerts }}{{ if eq .Status "firing" }}Problem: {{ else }}Fixed: {{ end }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'
+policies:
+  - orgId: 1
+    receiver: discord
+    group_by: ["alertname"]
+    group_wait: 15s
+    group_interval: 1m
+    repeat_interval: 12h

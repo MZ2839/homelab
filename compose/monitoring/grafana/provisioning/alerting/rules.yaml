@@ -1,0 +1,127 @@
+# Alert rules. A is the number from Prometheus, B compares it with the limit.
+# No data keeps the last state, because there is a gap whenever the Mac sleeps. A stopped node exporter
+# still sends an alert because "up" becomes 0, and a stopped Prometheus because the check gives an error.
+# Only the first rule reports that error. Otherwise a stopped Prometheus would also say "The backup failed".
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: homelab
+    folder: Home lab
+    interval: 30s
+    rules:
+      # The nightly backup stops the apps for about a minute, so this waits longer than that.
+      - uid: app-down
+        title: App or server metrics down
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'up'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+        for: 3m
+        noDataState: KeepLast
+        execErrState: Alerting
+        annotations:
+          summary: '{{ $labels.job }} has not answered for 3 minutes.'
+      - uid: service-down
+        title: Server service stopped
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'node_systemd_unit_state{name=~"docker.service|ssh.service|tailscaled.service", state="active"}'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+        for: 2m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          summary: '{{ $labels.name }} is not running.'
+      - uid: backup-failed
+        title: Backup failed
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'node_systemd_unit_state{name="homelab-backup.service", state="failed"}'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+        for: 1m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          summary: 'The backup failed. See: sudo journalctl -u homelab-backup.service'
+      - uid: disk-full
+        title: Disk almost full
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [80]}}]
+        for: 5m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          summary: 'The disk is more than 80% full.'
+      - uid: memory-low
+        title: Memory almost full
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions: [{evaluator: {type: gt, params: [90]}}]
+        for: 5m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          summary: 'More than 90% of memory is in use.'
