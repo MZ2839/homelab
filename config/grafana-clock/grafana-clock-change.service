@@ -1,0 +1,9 @@
+# The VM's clock stops while the Mac sleeps, then jumps forward. Grafana would then run every alert check
+# it missed, one by one, instead of checking the present. A restart makes it start again from now.
+[Unit]
+Description=Restart Grafana after the clock jumps
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker restart monitoring-grafana-1

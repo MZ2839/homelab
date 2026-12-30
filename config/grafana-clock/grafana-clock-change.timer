@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for clock jumps and restart Grafana
+
+[Timer]
+OnClockChange=true
+
+[Install]
+WantedBy=timers.target
