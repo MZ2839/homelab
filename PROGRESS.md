@@ -79,15 +79,17 @@ Tick an item only after its test has been run and the output seen.
 - [x] Backup failures tested (2026-12-29: a failed copy and a missing repository both gave a failed service, the apps restarted and no copy of the data was left behind)
 - [x] AWS account opened on the Free plan by the owner (2026-12-29, the billing page says "Your free plan account does not get charged")
 - [x] MFA on root (passkey), no root access keys (2026-12-29, seen on the Security credentials page)
-- [ ] US$5 budget alert set (budget `homelab-monthly` seen in the list 2026-12-29, but AWS won't send alerts until the owner verifies the email address; the verification email had not arrived that evening, so resend it the next day)
+- [x] US$5 budget alert set (budget `homelab-monthly` seen in the list 2026-12-29; email address verified 2026-12-30, confirmed by the owner; the verification email had gone to Spam)
 - [x] Private S3 bucket in Sydney (2026-12-29: Block all public access is on, and a request without a login got a 403; its name contains the AWS account number, so keep the name out of this repo)
 - [x] IAM user that can only use that bucket (2026-12-29: its key could list the bucket, and AWS refused it the list of all buckets, the bucket's policy and the account's users)
 - [x] restic password made on the server and saved in the password manager (confirmed by the owner)
 - [x] First backup to S3 (2026-12-29, 132 files, 24 seconds, about 640 KB stored), then the 20:00 timer turned on
 - [x] DONE WHEN: timer has run, restored data matches, restore time recorded (2026-12-29: timer tested by setting it a few seconds ahead; 131 files matched their checksums in 20 seconds, and a second Gitea was running from the restored files after 32 seconds)
-- [ ] First run at the real time of 20:00 checked (due 2026-12-30)
+- [x] Backup run by hand with monitoring on (2026-12-30: 143 files, 55 seconds, repository check found no errors). The Mac was short of memory, so n8n took about 4 minutes to start again and an "n8n has not answered" alert was sent.
+- [x] First run at the real time of 20:00 checked (2026-12-30: started 20:00:08, finished 20:00:59, 142 files, repository check found no errors, next run set for 20:00 the next day). n8n was back at 20:03:30 and no alert was sent
+- [ ] Slow spell after that run looked at again once the Mac has been restarted: from 20:04 to 20:12 n8n, Gitea and the server metrics missed some checks (n8n for just over 3 minutes at one point), then it settled by itself. The server had 1.3 GB of memory free and the Mac was using 6.4 of its 7.2 GB of swap, so the Mac is the likely cause. The "has not answered" alert stays at 3 minutes for now
 - [ ] Interview questions and break-and-fix exercise done by the owner (put off by the owner on 2026-12-29, doesn't hold up stage 7; both are in the private interview notes)
-- [ ] Resume bullet (after the first 20:00 run is checked): "Automated daily encrypted backups from a virtualised Ubuntu home lab to AWS S3 using restic and systemd, with a least-privilege IAM user, and verified a restore of 131 files by checksum in 20 seconds."
+- [x] Resume bullet: "Automated daily encrypted backups from a virtualised Ubuntu home lab to AWS S3 using restic and systemd, with a least-privilege IAM user, and verified a restore of 131 files by checksum in 20 seconds."
 
 ## Stage 7: Prometheus and Grafana
 - [x] Node exporter 1.10.2 installed from Ubuntu's packages, Prometheus 3.17.0 running, all 4 sources reporting (2026-12-29: server, Gitea, n8n and Prometheus itself)
@@ -104,6 +106,14 @@ Tick an item only after its test has been run and the output seen.
 - [x] Resume bullet: "Set up Prometheus and Grafana monitoring on a virtualised Ubuntu home lab with alerts to Discord, and verified that stopped services were reported within 4 minutes and cleared after recovery."
 
 ## Stage 8: Ansible rebuild
+- [x] Ansible 14.7.0 (core 2.21.7) installed on the Mac in .venv, version fixed in ansible/requirements.txt
+- [x] Ubuntu 26.04.1 installer found on the Mac, checksum matches Ubuntu's (it had moved to another folder in Downloads)
+- [x] Ansible files written for stages 2 to 7 and dry-run against the current server (2026-12-30: no differences in the base, Docker and Tailscale parts; elsewhere only the new and updated backup scripts and stricter file permissions)
+- [x] Restore script for a new, empty server written (config/backup/homelab-restore.sh; it refused to run on the live server, a real restore with it is not tested yet)
+- [ ] New VM created and Ubuntu installed by the owner (current VM shut down first, nothing deleted)
+- [ ] Ansible run on the new VM, backup restored, time recorded
+- [ ] Second run reports no changes
+- [ ] Earlier tests repeated on the new VM
 - [ ] DONE WHEN: all earlier tests pass on a new VM, a second run reports no changes, rebuild time recorded
 
 ## Close-out

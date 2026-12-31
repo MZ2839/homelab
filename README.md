@@ -21,7 +21,7 @@ A small Linux server that I'm building in stages to learn cloud engineering: sec
 | 5. Gitea and n8n | Done |
 | 6. Backups to AWS S3 | Working, final checks left |
 | 7. Monitoring with Prometheus and Grafana | Working, final checks left |
-| 8. Full rebuild with Ansible | Planned |
+| 8. Full rebuild with Ansible | In progress |
 
 [PROGRESS.md](PROGRESS.md) lists each step. A step is only ticked after its test has been run.
 
