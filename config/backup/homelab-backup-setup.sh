@@ -9,14 +9,23 @@ dir=/etc/homelab-backup
 
 read -rp "Access key ID: " key_id
 read -rsp "Secret access key (nothing shows while you paste): " secret; echo
+restic_password=
+if [ ! -e "$dir/restic-password" ]; then
+  # On a rebuilt server, the old backups can only be opened with the password they were made with.
+  read -rsp "Restic password from your password manager (leave empty only if there are no backups yet): " restic_password; echo
+fi
 
 [[ $key_id =~ ^AKIA[A-Z0-9]{16}$ ]] || { echo "That doesn't look like an access key ID. Nothing was saved." >&2; exit 1; }
 [[ $secret =~ ^[A-Za-z0-9/+=]{40}$ ]] || { echo "That doesn't look like a secret access key. Nothing was saved." >&2; exit 1; }
 
+[[ $restic_password =~ ^([0-9a-f]{64})?$ ]] || { echo "That doesn't look like the restic password. Nothing was saved." >&2; exit 1; }
+
 install -d -m 700 "$dir"
 
 # Never replace an existing restic password: older backups can't be opened without it.
-if [ ! -e "$dir/restic-password" ]; then
+if [ -n "$restic_password" ]; then
+  echo "$restic_password" > "$dir/restic-password"
+elif [ ! -e "$dir/restic-password" ]; then
   openssl rand -hex 32 > "$dir/restic-password"
   echo "Made a new restic password. Save it in your password manager."
 fi
