@@ -1,0 +1,57 @@
+# Stage 2: updates, time zone, clock, SSH and firewall.
+- name: See whether this server has been set up before
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config.d/00-homelab.conf
+  register: ssh_settings
+
+- name: Refresh the package list
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  changed_when: false
+
+# Only on a new server. After that, Ubuntu installs security updates by itself.
+- name: Install all updates on a new server
+  ansible.builtin.apt:
+    upgrade: dist
+  when: not ssh_settings.stat.exists
+  register: updates
+
+- name: See whether the updates need a restart
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: restart_needed
+
+- name: Restart after the first updates
+  ansible.builtin.reboot:
+  when: updates is changed and restart_needed.stat.exists
+
+- name: Set the time zone
+  community.general.timezone:
+    name: Australia/Sydney
+
+- name: Let the clock jump after the Mac has been asleep
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/chrony/homelab-makestep.conf"
+    dest: /etc/chrony/conf.d/homelab-makestep.conf
+    mode: "0644"
+  notify: Restart chrony
+
+# Ansible logs in with the SSH key, so key login is known to work before passwords are turned off.
+- name: SSH with keys only, no root login
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/ssh/00-homelab.conf"
+    dest: /etc/ssh/sshd_config.d/00-homelab.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload SSH
+
+# SSH is allowed before the firewall is turned on, so the connection isn't cut off.
+- name: Allow SSH through the firewall
+  community.general.ufw: {rule: allow, port: "22", proto: tcp, comment: SSH}
+
+- name: Block all other incoming connections
+  community.general.ufw: {default: deny, direction: incoming}
+
+- name: Turn the firewall on
+  community.general.ufw: {state: enabled}

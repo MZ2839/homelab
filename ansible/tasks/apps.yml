@@ -1,0 +1,49 @@
+# Stages 4 and 5: the test page, Gitea and n8n.
+# On a rebuild, run homelab-restore first, so the apps start with their old data and secrets.
+- name: App folders
+  ansible.builtin.file:
+    path: "{{ app_dir }}/{{ item.path }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "", mode: "0755"}
+    - {path: test-web, mode: "0755"}
+    - {path: gitea, mode: "0755"}
+    - {path: gitea/data, mode: "0755"}
+    - {path: gitea/config, mode: "0700"}
+    - {path: gitea/secrets, mode: "0700"}
+    - {path: n8n, mode: "0755"}
+    - {path: n8n/data, mode: "0755"}
+
+- name: Compose files
+  ansible.builtin.copy:
+    src: "{{ repo }}/compose/{{ item }}/compose.yaml"
+    dest: "{{ app_dir }}/{{ item }}/compose.yaml"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0644"
+  loop: [test-web, gitea, n8n]
+
+# "creates" means an existing secret is never replaced. The values are made on the server and not shown.
+- name: Make Gitea's secret key if there isn't one
+  ansible.builtin.shell:
+    cmd: umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/secret_key
+    chdir: "{{ app_dir }}/gitea"
+    creates: "{{ app_dir }}/gitea/secrets/secret_key"
+  become_user: "{{ app_user }}"
+
+- name: Make n8n's encryption key if there isn't one
+  ansible.builtin.shell:
+    cmd: umask 077; echo "N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)" > .env
+    chdir: "{{ app_dir }}/n8n"
+    creates: "{{ app_dir }}/n8n/.env"
+  become_user: "{{ app_user }}"
+
+- name: Start the apps and wait until they are healthy
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}/{{ item }}"
+    wait: true
+    wait_timeout: 600
+  loop: [test-web, gitea, n8n]

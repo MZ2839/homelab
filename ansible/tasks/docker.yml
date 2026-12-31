@@ -1,0 +1,44 @@
+# Stage 4: Docker and Compose from Docker's own package source.
+# The checksum means a changed or fake signing key is refused.
+- name: Docker's signing key
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    checksum: sha256:1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+    mode: "0644"
+
+- name: Docker's package source
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: resolute
+      Components: stable
+      Architectures: arm64
+      Signed-By: /etc/apt/keyrings/docker.asc
+  register: docker_source
+
+- name: Folder for Docker's settings
+  ansible.builtin.file: {path: /etc/docker, state: directory, mode: "0755"}
+
+# In place before Docker is installed, so the log limits apply from the first start.
+- name: Limit container logs
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/docker/daemon.json"
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Install Docker and Compose
+  ansible.builtin.apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+    update_cache: "{{ docker_source is changed }}"
+
+- name: Start Docker now and at every boot
+  ansible.builtin.systemd_service: {name: docker, enabled: true, state: started}
+
+# Any restart happens here, before the containers are started.
+- name: Apply changed settings now
+  ansible.builtin.meta: flush_handlers

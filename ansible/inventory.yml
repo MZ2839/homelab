@@ -1,0 +1,6 @@
+# The names are SSH aliases in ~/.ssh/config on the Mac. Only one of the two VMs is on at a time,
+# so always choose one with -l, for example: -l homelab-new
+homelab_servers:
+  hosts:
+    homelab:
+    homelab-new:

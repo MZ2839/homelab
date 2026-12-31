@@ -1,0 +1,47 @@
+# Sets up the whole server. Run it from this folder on the Mac (see README.md).
+# It is safe to run again: anything that is already right is left alone.
+- name: Set up the home lab server
+  hosts: homelab_servers
+  become: true
+  vars:
+    app_user: labadmin
+    app_dir: /home/labadmin/homelab
+    repo: "{{ playbook_dir | dirname }}"
+  tasks:
+    - name: Check that this is the kind of server the setup was made for
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution_version'] == '26.04'
+          - ansible_facts['architecture'] == 'aarch64'
+        fail_msg: This setup is for Ubuntu 26.04 on ARM64.
+
+    - name: Updates, time, SSH and firewall
+      ansible.builtin.import_tasks: tasks/base.yml
+      tags: base
+    - name: Docker
+      ansible.builtin.import_tasks: tasks/docker.yml
+      tags: docker
+    - name: Tailscale
+      ansible.builtin.import_tasks: tasks/tailscale.yml
+      tags: tailscale
+    - name: Backups
+      ansible.builtin.import_tasks: tasks/backup.yml
+      tags: backup
+    - name: Apps
+      ansible.builtin.import_tasks: tasks/apps.yml
+      tags: apps
+    - name: Monitoring
+      ansible.builtin.import_tasks: tasks/monitoring.yml
+      tags: monitoring
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.systemd_service: {name: ssh, state: reloaded}
+    - name: Restart chrony
+      ansible.builtin.systemd_service: {name: chrony, state: restarted}
+    - name: Restart Docker
+      ansible.builtin.systemd_service: {name: docker, state: restarted}
+    - name: Restart node exporter
+      ansible.builtin.systemd_service: {name: prometheus-node-exporter, state: restarted}
+    - name: Restart monitoring
+      community.docker.docker_compose_v2: {project_src: "{{ app_dir }}/monitoring", state: restarted}

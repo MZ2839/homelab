@@ -1,0 +1,74 @@
+# Stage 7: node exporter, Prometheus and Grafana.
+# In place before the install, so the node exporter only ever listens on 127.0.0.1.
+- name: Node exporter settings
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/node-exporter/prometheus-node-exporter"
+    dest: /etc/default/prometheus-node-exporter
+    mode: "0644"
+  notify: Restart node exporter
+
+- name: Install the node exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    install_recommends: false
+    dpkg_options: force-confold
+
+- name: Folder for Grafana's password
+  ansible.builtin.file:
+    path: "{{ app_dir }}/monitoring/secrets"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0700"
+
+- name: Monitoring files
+  ansible.builtin.copy:
+    src: "{{ repo }}/compose/monitoring/{{ item }}"
+    dest: "{{ app_dir }}/monitoring/{{ item | dirname }}/"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "{{ '0755' if item is search('[.]sh$') else '0644' }}"
+    directory_mode: "0755"
+  loop:
+    - compose.yaml
+    - setup-discord.sh
+    - prometheus/prometheus.yml
+    - grafana/dashboards/homelab.json
+    - grafana/provisioning/alerting/discord.yaml
+    - grafana/provisioning/alerting/rules.yaml
+    - grafana/provisioning/dashboards/homelab.yaml
+    - grafana/provisioning/datasources/prometheus.yaml
+  notify: Restart monitoring
+
+# Grafana runs as user 472, so it has to own the password file.
+- name: Make Grafana's password if there isn't one
+  ansible.builtin.shell:
+    cmd: umask 077; openssl rand -hex 16 | tr -d '\n' > grafana_admin_password && chown 472 grafana_admin_password && chmod 400 grafana_admin_password
+    chdir: "{{ app_dir }}/monitoring/secrets"
+    creates: "{{ app_dir }}/monitoring/secrets/grafana_admin_password"
+
+# A stand-in that goes nowhere, so Grafana can start. setup-discord.sh saves the real address.
+- name: Stand-in for the Discord address if there isn't one
+  ansible.builtin.copy:
+    content: "DISCORD_WEBHOOK_URL=http://127.0.0.1:9/not-set-yet\n"
+    dest: "{{ app_dir }}/monitoring/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0600"
+    force: false
+
+- name: Start Prometheus and Grafana and wait until they are healthy
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}/monitoring"
+    wait: true
+    wait_timeout: 600
+
+- name: Service and timer that restart Grafana after a clock jump
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/grafana-clock/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [grafana-clock-change.service, grafana-clock-change.timer]
+
+- name: Turn on the clock timer
+  ansible.builtin.systemd_service: {name: grafana-clock-change.timer, enabled: true, state: started, daemon_reload: true}

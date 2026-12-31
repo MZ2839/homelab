@@ -1,0 +1,4 @@
+# Ansible for the Mac. Includes the community.general and community.docker add-ons.
+# python3 -m venv .venv && .venv/bin/pip install -r ansible/requirements.txt
+ansible==14.7.0
+ansible-core==2.21.7

@@ -1,0 +1,36 @@
+# Stage 6: the backup job. The AWS key and the restic password are typed in on the server
+# with homelab-backup-setup, so they never pass through Ansible.
+- name: Install restic
+  ansible.builtin.apt: {name: restic}
+
+- name: Backup scripts
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/backup/{{ item }}.sh"
+    dest: "/usr/local/sbin/{{ item }}"
+    mode: "0755"
+  loop: [homelab-backup, homelab-backup-setup, homelab-restore]
+
+- name: Backup service and timer
+  ansible.builtin.copy:
+    src: "{{ repo }}/config/backup/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [homelab-backup.service, homelab-backup.timer]
+  register: backup_units
+
+- name: Tell systemd about changed files
+  ansible.builtin.systemd_service: {daemon_reload: true}
+  when: backup_units is changed
+
+- name: See whether the backup settings have been typed in
+  ansible.builtin.stat: {path: /etc/homelab-backup/env}
+  register: backup_settings
+
+- name: See whether there is app data to back up
+  ansible.builtin.stat: {path: "{{ app_dir }}/gitea/data/data/gitea.db"}
+  register: app_data
+
+# Not on an empty server: its first backup would become the newest one, and a restore uses the newest.
+- name: Turn on the daily backup
+  ansible.builtin.systemd_service: {name: homelab-backup.timer, enabled: true, state: started}
+  when: backup_settings.stat.exists and app_data.stat.exists
